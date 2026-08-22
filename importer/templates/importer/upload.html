@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HRIS CSV Analyzer</title>
+  <style>
+    body { max-width: 960px; margin: 2rem auto; padding: 0 1rem; font-family: Arial, sans-serif; color: #222; }
+    label, input, button { display: block; margin: .75rem 0; }
+    button { padding: .5rem .8rem; }
+    .error { padding: .75rem; color: #8a0000; background: #fff0f0; border: 1px solid #d99; }
+    .summary { display: flex; gap: 1.5rem; flex-wrap: wrap; }
+    .summary p { margin: .25rem 0; }
+    table { border-collapse: collapse; width: 100%; margin: .75rem 0 2rem; }
+    th, td { border: 1px solid #ccc; padding: .5rem; text-align: left; vertical-align: top; }
+    th { background: #f4f4f4; }
+    .empty { color: #555; }
+  </style>
+</head>
+<body>
+  <h1>HRIS CSV Analyzer</h1>
+
+  <form method="post" enctype="multipart/form-data">
+    {% csrf_token %}
+    <label for="csv_file">HRIS CSV file</label>
+    <input id="csv_file" name="csv_file" type="file" accept=".csv,text/csv" required>
+    <button type="submit">Analyze</button>
+  </form>
+
+  {% if error %}
+    <p class="error">{{ error }}</p>
+  {% endif %}
+
+  {% if result %}
+    <h2>Analysis</h2>
+    <div class="summary">
+      <p><strong>Total source rows:</strong> {{ result.total_rows }}</p>
+      <p><strong>Accepted employees:</strong> {{ result.accepted_employees|length }}</p>
+      <p><strong>Validation errors:</strong> {{ result.validation_errors|length }}</p>
+    </div>
+
+    <h2>Validation errors</h2>
+    {% if result.validation_errors %}
+      <table>
+        <thead><tr><th>Source row</th><th>Message</th></tr></thead>
+        <tbody>
+          {% for error in result.validation_errors %}
+            <tr><td>{{ error.source_row }}</td><td>{{ error.message }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <p class="empty">No validation errors.</p>
+    {% endif %}
+
+    <h2>Root employees</h2>
+    {% if result.root_employees %}
+      <table>
+        <thead><tr><th>Employee ID</th><th>Name</th><th>Email</th><th>Department</th></tr></thead>
+        <tbody>
+          {% for employee in result.root_employees %}
+            <tr><td>{{ employee.employee_id }}</td><td>{{ employee.employee_name }}</td><td>{{ employee.email }}</td><td>{{ employee.department }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <p class="empty">No root employees.</p>
+    {% endif %}
+
+    <h2>Managers</h2>
+    {% if result.manager_counts %}
+      <table>
+        <thead><tr><th>Employee ID</th><th>Name</th><th>Email</th><th>Direct reports</th></tr></thead>
+        <tbody>
+          {% for item in result.manager_counts %}
+            <tr><td>{{ item.manager.employee_id }}</td><td>{{ item.manager.employee_name }}</td><td>{{ item.manager.email }}</td><td>{{ item.direct_report_count }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <p class="empty">No managers with direct reports.</p>
+    {% endif %}
+
+    <h2>Employees in reporting cycles</h2>
+    {% if result.cycle_employees %}
+      <table>
+        <thead><tr><th>Employee ID</th><th>Name</th><th>Email</th><th>Source row</th></tr></thead>
+        <tbody>
+          {% for employee in result.cycle_employees %}
+            <tr><td>{{ employee.employee_id }}</td><td>{{ employee.employee_name }}</td><td>{{ employee.email }}</td><td>{{ employee.source_row }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <p class="empty">No employees in reporting cycles.</p>
+    {% endif %}
+  {% endif %}
+</body>
+</html>
